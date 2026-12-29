@@ -1,0 +1,409 @@
+
+
+<!DOCTYPE html>
+
+<html lang="ar">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+
+<title>Dzair Simulator 3D</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+
+#hud{position:absolute;top:15px;left:15px;color:white;background:#101820cc;padding:12px;border-radius:12px;z-index:2}
+
+#speed{font-size:27px;font-weight:bold}
+
+#controls{position:absolute;bottom:25px;left:0;right:0;display:flex;justify-content:space-between;padding:20px;z-index:3}
+
+.group{display:flex;gap:12px;align-items:end}
+
+button{border:2px solid #ffffff88;background:#172536cc;color:white;border-radius:16px;font-size:20px;font-weight:bold;width:65px;height:65px;touch-action:none}
+
+button:active{background:#2689ff}
+
+#gas{height:85px;background:#168a45}
+
+#brake{background:#a52b2b}
+
+#title{font-size:15px;color:#ddd}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="hud">
+
+  <div id="title">🇩🇿 DZAIR SIMULATOR</div>
+
+  <div id="speed">0 KM/H</div>
+
+  <div>بني صاف - الجزائر</div>
+
+  <div id="gear">D | أوتوماتيك</div>
+
+</div>
+
+<div id="controls">
+
+ <div class="group">
+
+  <button id="left">◀</button>
+
+  <button id="right">▶</button>
+
+ </div>
+
+ <div class="group">
+
+  <button id="brake">فرامل</button>
+
+  <button id="gas">غاز</button>
+
+ </div>
+
+</div>
+
+<script type="module">
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x87ceeb);
+
+scene.fog = new THREE.Fog(0x87ceeb, 100, 500);
+
+const camera = new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1000);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+
+renderer.shadowMap.enabled=true;
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x53636c,2));
+
+const sun = new THREE.DirectionalLight(0xffffff,2);
+
+sun.position.set(-50,100,50);
+
+sun.castShadow=true;
+
+scene.add(sun);
+
+// الأرض
+
+const ground = new THREE.Mesh(
+
+ new THREE.PlaneGeometry(1000,1000),
+
+ new THREE.MeshStandardMaterial({color:0x9caa85})
+
+);
+
+ground.rotation.x=-Math.PI/2;
+
+ground.position.y=-.15;
+
+scene.add(ground);
+
+// الطريق
+
+const road = new THREE.Mesh(
+
+ new THREE.PlaneGeometry(16,1000),
+
+ new THREE.MeshStandardMaterial({color:0x30343a})
+
+);
+
+road.rotation.x=-Math.PI/2;
+
+road.position.y=0;
+
+scene.add(road);
+
+// خطوط الطريق
+
+for(let z=-490;z<500;z+=15){
+
+ const line=new THREE.Mesh(
+
+  new THREE.BoxGeometry(.22,.04,7),
+
+  new THREE.MeshBasicMaterial({color:0xffffff})
+
+ );
+
+ line.position.set(0,.04,z);
+
+ scene.add(line);
+
+}
+
+// البحر
+
+const sea=new THREE.Mesh(
+
+ new THREE.PlaneGeometry(1000,400),
+
+ new THREE.MeshStandardMaterial({color:0x087db5})
+
+);
+
+sea.rotation.x=-Math.PI/2;
+
+sea.position.set(0,-.12,-300);
+
+scene.add(sea);
+
+// مباني المدينة
+
+for(let i=0;i<75;i++){
+
+ const side=i%2===0?-1:1;
+
+ const x=side*(18+Math.random()*35);
+
+ const z=-450+i*13;
+
+ const h=8+Math.random()*25;
+
+ const w=8+Math.random()*10;
+
+ const building=new THREE.Mesh(
+
+  new THREE.BoxGeometry(w,h,w),
+
+  new THREE.MeshStandardMaterial({
+
+   color:[0xd8c6a8,0xe9dfc9,0xc5c7c8,0xf0e4d0][i%4]
+
+  })
+
+ );
+
+ building.position.set(x,h/2,z);
+
+ scene.add(building);
+
+}
+
+// مصنع الإسمنت
+
+const factory=new THREE.Group();
+
+const factoryBody=new THREE.Mesh(
+
+ new THREE.BoxGeometry(35,18,30),
+
+ new THREE.MeshStandardMaterial({color:0xaaa49b})
+
+);
+
+factoryBody.position.y=9;
+
+factory.add(factoryBody);
+
+for(let i=0;i<3;i++){
+
+ const chimney=new THREE.Mesh(
+
+  new THREE.CylinderGeometry(2,3,35,12),
+
+  new THREE.MeshStandardMaterial({color:0x777777})
+
+ );
+
+ chimney.position.set(-10+i*10,27,-5);
+
+ factory.add(chimney);
+
+}
+
+factory.position.set(55,0,-180);
+
+scene.add(factory);
+
+// السيارة
+
+const car=new THREE.Group();
+
+const body=new THREE.Mesh(
+
+ new THREE.BoxGeometry(2.3,.8,4.5),
+
+ new THREE.MeshStandardMaterial({color:0xd71920,metalness:.35,roughness:.3})
+
+);
+
+body.position.y=1;
+
+car.add(body);
+
+const cabin=new THREE.Mesh(
+
+ new THREE.BoxGeometry(1.8,.9,2.2),
+
+ new THREE.MeshStandardMaterial({color:0x293c4c,metalness:.3,roughness:.2})
+
+);
+
+cabin.position.set(0,1.75,-.25);
+
+car.add(cabin);
+
+// العجلات
+
+const wheels=[];
+
+for(const x of [-1.2,1.2]){
+
+ for(const z of [-1.45,1.45]){
+
+  const wheel=new THREE.Mesh(
+
+   new THREE.CylinderGeometry(.48,.48,.3,20),
+
+   new THREE.MeshStandardMaterial({color:0x171717})
+
+  );
+
+  wheel.rotation.z=Math.PI/2;
+
+  wheel.position.set(x,.48,z);
+
+  car.add(wheel);
+
+  wheels.push(wheel);
+
+ }
+
+}
+
+car.position.set(0,0,20);
+
+scene.add(car);
+
+// التحكم
+
+let gas=0,brake=0,steer=0;
+
+let speed=0;
+
+let angle=0;
+
+function hold(id,fn){
+
+ const el=document.getElementById(id);
+
+ el.addEventListener('pointerdown',e=>{
+
+  e.preventDefault();fn(true);
+
+ });
+
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>
+
+  el.addEventListener(ev,()=>fn(false))
+
+ );
+
+}
+
+hold('gas',v=>gas=v);
+
+hold('brake',v=>brake=v);
+
+hold('left',v=>steer=v?-1:(steer===-1?0:steer));
+
+hold('right',v=>steer=v?1:(steer===1?0:steer));
+
+// الكاميرا والقيادة
+
+function animate(){
+
+ requestAnimationFrame(animate);
+
+ if(gas) speed=Math.min(speed+.018,.85);
+
+ else speed=Math.max(speed-.006,0);
+
+ if(brake) speed=Math.max(speed-.04,0);
+
+ angle-=steer*speed*.018;
+
+ car.rotation.y=angle;
+
+ car.position.x+=Math.sin(angle)*speed;
+
+ car.position.z-=Math.cos(angle)*speed;
+
+ // إبقاء السيارة على الطريق
+
+ car.position.x=Math.max(-6,Math.min(6,car.position.x));
+
+ wheels.forEach(w=>w.rotation.x-=speed*.1);
+
+ const target=new THREE.Vector3(
+
+  car.position.x-Math.sin(angle)*11,
+
+  7,
+
+  car.position.z+Math.cos(angle)*11
+
+ );
+
+ camera.position.lerp(target,.09);
+
+ camera.lookAt(
+
+  car.position.x,
+
+  1.3,
+
+  car.position.z-5
+
+ );
+
+ document.getElementById('speed').textContent=
+
+  Math.round(speed*130)+' KM/H';
+
+ renderer.render(scene,camera);
+
+}
+
+animate();
+
+window.addEventListener('resize',()=>{
+
+ camera.aspect=innerWidth/innerHeight;
+
+ camera.updateProjectionMatrix();
+
+ renderer.setSize(innerWidth,innerHeight);
+
+});
+
+</script>
+
+</body>
+
+</html>
