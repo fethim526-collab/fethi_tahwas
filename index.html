@@ -242,19 +242,108 @@ scene.add(factory);
 
 // السيارة
 
-const car=new THREE.Group();
 
-const body=new THREE.Mesh(
+// Renault Symbol - Detailed 3D model
+const car = new THREE.Group();
+const wheels = [];
 
- new THREE.BoxGeometry(2.3,.8,4.5),
+function part(parent, geo, color, x,y,z, material={}) {
+ const mesh = new THREE.Mesh(
+  geo,
+  new THREE.MeshStandardMaterial({color, ...material})
+ );
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
+}
 
- new THREE.MeshStandardMaterial({color:0xd71920,metalness:.35,roughness:.3})
+// Lower body and upper body
+part(car,new THREE.BoxGeometry(2.25,.48,4.5),0x9d1018,0,.85,0);
+part(car,new THREE.BoxGeometry(2.12,.32,3.9),0xc81720,0,1.18,.05);
 
-);
+// Hood
+part(car,new THREE.BoxGeometry(2.12,.16,1.15),0xc81720,0,1.43,-1.55);
 
-body.position.y=1;
+// Trunk
+part(car,new THREE.BoxGeometry(2.1,.2,.9),0xc81720,0,1.43,1.65);
 
-car.add(body);
+// Roof
+part(car,new THREE.BoxGeometry(1.85,.18,1.85),0xb9141d,0,2.25,.05);
+
+// Windows
+const glass = new THREE.MeshStandardMaterial({
+ color:0x183445, metalness:.35, roughness:.15
+});
+part(car,new THREE.BoxGeometry(1.76,.68,.08),0x183445,0,1.85,-.91);
+part(car,new THREE.BoxGeometry(1.76,.65,.08),0x183445,0,1.85,1.02);
+
+// Side windows
+for(const s of [-1,1]){
+ part(car,new THREE.BoxGeometry(.045,.57,1.55),0x183445,s*.94,1.88,.05);
+ // mirrors
+ part(car,new THREE.BoxGeometry(.25,.14,.22),0x222222,s*1.18,1.85,-.85);
+ part(car,new THREE.BoxGeometry(.16,.09,.13),0xc81720,s*1.2,1.9,-.85);
+
+ // Door handles
+ for(const z of [-.48,.55]){
+  part(car,new THREE.BoxGeometry(.04,.07,.2),0xcccccc,s*1.13,1.2,z);
+ }
+ // Side skirts
+ part(car,new THREE.BoxGeometry(.08,.16,2.6),0x8d1118,s*1.12,.65,0);
+}
+
+// Front grille
+part(car,new THREE.BoxGeometry(1.05,.25,.09),0x16191d,0,1.13,-2.28);
+part(car,new THREE.BoxGeometry(.48,.22,.08),0xaaaaaa,0,1.15,-2.34);
+
+// Renault diamond badge approximation
+const badge=part(car,new THREE.OctahedronGeometry(.14),0xdadada,0,1.47,-2.28);
+badge.scale.set(.7,1.2,.3);
+
+// Headlights
+for(const s of [-1,1]){
+ const lamp=part(car,new THREE.BoxGeometry(.62,.22,.1),0xf5f5e8,s*.76,1.48,-2.25);
+ lamp.material.emissive=new THREE.Color(0x888877);
+ // Rear lamps
+ const rear=part(car,new THREE.BoxGeometry(.48,.28,.1),0xc51b22,s*.77,1.42,2.27);
+ rear.material.emissive=new THREE.Color(0x330000);
+}
+
+// Bumpers
+part(car,new THREE.BoxGeometry(2.3,.3,.2),0x292929,0,.68,-2.3);
+part(car,new THREE.BoxGeometry(2.3,.3,.2),0x292929,0,.68,2.3);
+
+// Wheels and detailed rims
+for(const s of [-1,1]){
+ for(const z of [-1.48,1.48]){
+  const tire=part(car,new THREE.CylinderGeometry(.47,.47,.27,32),0x171717,s*1.15,.48,z);
+  tire.rotation.z=Math.PI/2;
+  wheels.push(tire);
+
+  const rim=part(car,new THREE.CylinderGeometry(.28,.28,.29,24),0xb9bdc2,s*1.15,.48,z);
+  rim.rotation.z=Math.PI/2;
+
+  const hub=part(car,new THREE.CylinderGeometry(.1,.1,.31,20),0x555b60,s*1.15,.48,z);
+  hub.rotation.z=Math.PI/2;
+ }
+}
+
+// Interior dashboard and seats
+part(car,new THREE.BoxGeometry(1.55,.18,.5),0x17191c,0,1.45,-.55);
+for(const s of [-1,1]){
+ part(car,new THREE.BoxGeometry(.58,.75,.58),0x25282b,s*.48,1.55,.2);
+ part(car,new THREE.BoxGeometry(.55,.3,.15),0x303438,s*.48,2.05,.4);
+}
+
+// Steering wheel
+const steering=part(car,new THREE.TorusGeometry(.23,.035,8,24),0x151515,-.48,1.65,-.55);
+steering.rotation.y=Math.PI/2;
+
+car.position.set(0,0,20);
+scene.add(car);
+
 
 const cabin=new THREE.Mesh(
 
